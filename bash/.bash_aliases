@@ -2,12 +2,13 @@
 # Yazi
 alias y='yazi'
 
-# Commit and push ~/dotfiles
+# Commit and push ~/dotfiles. Arguments are added to the commit message.
 dotsync() (
+  msg="chore: sync dotfiles${*:+ ($*)}"
   cd ~/dotfiles || exit
   git add -A
   git status --short
-  git diff --cached --quiet || git commit -m "chore: sync dotfiles" || exit
+  git diff --cached --quiet || git commit -m "$msg" || exit
   git pull --rebase && git push
 )
 
