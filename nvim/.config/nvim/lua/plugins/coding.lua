@@ -5,7 +5,8 @@ return {
     "ggml-org/llama.vim",
     init = function()
       -- Keep Shift+Tab for leaving insert mode
-      vim.g.llama_config = { keymap_fim_accept_line = "<C-j>" }
+      -- A trigger starting with Space would delay every space typed in Insert mode
+      vim.g.llama_config = { keymap_fim_accept_line = "<C-j>", keymap_fim_trigger = "<M-f>" }
     end,
   },
   {

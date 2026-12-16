@@ -1,5 +1,7 @@
 -- Neovim configuration
+require("config.options")
 require("config.lazy")
+require("config.keymaps")
 
 -- Built-in colorscheme
 vim.cmd.colorscheme("darkblue")
