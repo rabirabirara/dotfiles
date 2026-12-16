@@ -1,0 +1,9 @@
+# Only track hand-written Claude Code config. Everything else under .claude is
+# runtime data (credentials, conversation logs, caches) and must never be
+# committed. Add new personal skills to the allowlist below.
+.claude/*
+!.claude/CLAUDE.md
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/pi-subagents/
+!.claude/skills/sync-dotfiles/

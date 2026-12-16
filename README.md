@@ -36,12 +36,15 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 2. Move any existing files out of the way, or Stow will refuse to link over them:
 
    ```bash
-   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
+   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .claude/CLAUDE.md; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
    ```
 
-3. Link the files:
+3. Link the files. Create `~/.claude/skills` first, so Stow links only the
+   Claude files in this repo instead of the whole `~/.claude` folder (which
+   holds credentials and conversation logs):
 
    ```bash
+   mkdir -p ~/.claude/skills
    cd ~/dotfiles && stow -t ~ */
    ```
 
@@ -53,6 +56,12 @@ Language servers are not included; install them from `:Mason`.
 
 `dotadd htop` moves `~/.config/htop` into this repo and links it back. Check the
 listed files for secrets, then run `dotsync`.
+
+## Claude Code
+
+`claude/` holds my Claude Code instructions (`CLAUDE.md`) and personal skills.
+Its `.gitignore` only lets those through; add a new skill folder to that
+allowlist when you create one.
 
 ## Syncing
 
