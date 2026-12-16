@@ -7,8 +7,9 @@ description: Delegate simple, well-specified work (coding with a clear spec, gat
 
 The user runs `pi` (pi.dev coding agent, `~/.pi/agent/bin/pi`) against a local
 llama.cpp router (`llama service`, http://127.0.0.1:9931, presets in
-`~/.config/llama/models.ini`). The default model is `llama.cpp/qwen4-q8`:
-Qwen4-35B-A3B Q8_0, ~87 tok/s, 240k-token context shared by 4 slots.
+`~/.config/llama/models.ini`). The default model is `llama.cpp/swift-q8`:
+Swift Qwen4-35B-A3B Q8_0 (loads on startup), ~81-87 tok/s, 192k-token context
+shared by 4 slots. The base model is `llama.cpp/qwen4-q8` (240k context).
 
 Use pi subagents for executor work: a coding task with a clear spec, or
 gathering and summarizing. Keep planning, judgment calls and reviews for
@@ -35,7 +36,7 @@ pi made, its final message and a `RESULT` line.
 | 20 | — | Router down: `llama service start --models-preset ~/.config/llama/models.ini` |
 | 124 | — | Timed out; check the log for what it was doing |
 
-Options: `--thinking off|minimal|low|medium|high` (default `low`),
+Options: `--thinking low|high|xhigh` for Qwen4 models (default `xhigh`),
 `--tools read,edit,write,bash` (allowlist), `--model`, `--timeout SECS`
 (default 1500), `--rw PATH` (extra writable path), `--no-sandbox`.
 
@@ -96,7 +97,13 @@ the files, and compare the tool calls in the summary with what it claims.
 
 - Small tasks take seconds to a minute. Anything that may exceed ~8 minutes:
   run `run.sh` with `run_in_background: true` and wait for the notification.
-- The router has 4 slots and one shared 240k-token context pool, also used by
+- The router has 4 slots and one shared context pool (192k for swift-q8), also used by
   the user's own pi sessions. Run at most 3 subagents at once.
-- Thinking is most of the context: keep `low` for executors. Use `medium` only
-  for debugging-type tasks.
+- The user wants every run at `xhigh` thinking (the default). Do not lower it
+  unless the user asks. Thinking is most of the context, so keep tasks small
+  and watch the context figure in the summary.
+- Qwen4 models (`qwen4-q8`, `swift-q8`) accept only `low`, `high` and `xhigh`
+  thinking; `minimal`, `medium` and `max` are rejected by their template.
+- `swift-q8` (192k context) is a fine-tune trained for `xhigh`; it is said to
+  use far fewer thinking tokens. Only one of `qwen4-q8` and `swift-q8` can be
+  loaded at a time; selecting the other makes the router swap models.
