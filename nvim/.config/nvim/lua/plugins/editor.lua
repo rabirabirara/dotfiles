@@ -1,7 +1,7 @@
 -- File explorer, fuzzy finder, git signs
 return {
-  -- Reload buffers as soon as files change on disk (local plugin)
-  { dir = "~/Source/autoread.nvim", lazy = false, opts = {} },
+  -- Reload buffers as soon as files change on disk
+  { "rabirabirara/autoread.nvim", lazy = false, opts = {} },
   { "lewis6991/gitsigns.nvim", opts = {} },
   {
     "folke/flash.nvim",

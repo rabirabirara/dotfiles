@@ -1,4 +1,5 @@
 {
+  "autoread.nvim": { "branch": "main", "commit": "4ada194007f657cca41337bfb9b8659e7f9b6ff6d7552f78211b5201af7287ed" },
   "conform.nvim": { "branch": "master", "commit": "d016443b1275c990cb7b278777e1129ee403191f" },
   "flash.nvim": { "branch": "main", "commit": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a" },
   "gitsigns.nvim": { "branch": "main", "commit": "af9d944f1975414b5642cc189fb80af65f04d547" },
