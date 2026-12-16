@@ -138,3 +138,5 @@ fi
 export PATH="$HOME/Source/llama.cpp/build/bin:$PATH"
 
 [ -f "/home/sgouw/.ghcup/env" ] && . "/home/sgouw/.ghcup/env" # ghcup-env
+# pi: llama.cpp router (llama service) address
+export LLAMA_BASE_URL=http://127.0.0.1:9931
