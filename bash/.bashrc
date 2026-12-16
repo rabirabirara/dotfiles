@@ -136,3 +136,5 @@ fi
 
 # llama.cpp (built from source; takes precedence over the Debian package)
 export PATH="$HOME/Source/llama.cpp/build/bin:$PATH"
+
+[ -f "/home/sgouw/.ghcup/env" ] && . "/home/sgouw/.ghcup/env" # ghcup-env

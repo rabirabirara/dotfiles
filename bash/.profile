@@ -25,3 +25,5 @@ fi
 if [ -d "$HOME/.local/bin" ] ; then
     PATH="$HOME/.local/bin:$PATH"
 fi
+
+[ -f "/home/sgouw/.ghcup/env" ] && . "/home/sgouw/.ghcup/env" # ghcup-env
