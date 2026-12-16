@@ -1,0 +1,3 @@
+
+# Yazi
+alias y='yazi'
