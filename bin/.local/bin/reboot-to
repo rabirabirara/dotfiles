@@ -1,0 +1,14 @@
+#!/bin/sh
+# Reboot once into the UEFI boot entry with the given name (see `efibootmgr`).
+# usage: reboot-to [--dry-run] <entry name>
+dry=
+[ "$1" = --dry-run ] && { dry=1; shift; }
+[ -n "$1" ] || { echo "usage: reboot-to [--dry-run] <entry name>" >&2; exit 2; }
+
+num=$(efibootmgr | sed -n "s/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} $1\([[:space:]].*\)\{0,1\}\$/\1/p" | head -n 1)
+[ -n "$num" ] || { echo "reboot-to: no boot entry named '$1'" >&2; exit 1; }
+[ -z "$dry" ] || { echo "would reboot into $num ($1)"; exit 0; }
+
+# Ask for the password in the terminal if there is one, else in a dialog
+if [ -t 0 ]; then as_root=sudo; else as_root=pkexec; fi
+exec "$as_root" sh -c "efibootmgr --bootnext $num && systemctl reboot"

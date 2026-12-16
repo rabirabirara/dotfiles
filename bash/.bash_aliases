@@ -31,3 +31,7 @@ dotadd() {
   echo "Added $name. Check these for secrets before running dotsync:"
   (cd "$pkg" && find . -type f | sed 's|^\./|  |')
 }
+
+# Dual boot: reboot once into the chosen OS
+alias reboot-windows='reboot-to "Windows Boot Manager"'
+alias reboot-ubuntu='reboot-to Ubuntu'
