@@ -57,8 +57,10 @@ Every run is wrapped in bubblewrap (`bwrap`) by default:
 - `run.sh` refuses `--cwd` of `/`, `~`, `~/.pi`, `~/.claude`, `~/.ssh` or
   `~/.gnupg`. Give each task its own project folder.
 
-Choose the folder and tools to fit the task. Use `--tools read,edit,write` when
-nothing needs to run, and add `bash` only for builds and tests. Use `--rw`
+The sandbox is the safety boundary, so give subagents all tools by default:
+with `bash` they can build, run tests and fix their own mistakes. Use
+`--tools read` only for read-only work (reviewing, researching) in a folder
+that must stay untouched, such as one of the user's real projects. Use `--rw`
 sparingly, and never `--no-sandbox` unless the user asks for it.
 
 ## Answer a question or follow up
