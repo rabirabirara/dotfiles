@@ -10,3 +10,24 @@ dotsync() (
   git diff --cached --quiet || git commit -m "chore: sync dotfiles" || exit
   git pull --rebase && git push
 )
+
+# Move ~/.config/<name> into ~/dotfiles and link it back
+dotadd() {
+  local name=${1%/}
+  local src=~/.config/$name pkg=~/dotfiles/$name
+  if [[ -z $name || $name == */* || $name == .* ]]; then
+    echo "usage: dotadd <folder in ~/.config>" >&2; return 2
+  fi
+  [[ -d $src && ! -L $src ]] || { echo "dotadd: $src is not a folder, or is already linked" >&2; return 1; }
+  [[ ! -e $pkg ]] || { echo "dotadd: $pkg already exists" >&2; return 1; }
+  [[ -z $(find "$src" -name .git -print -quit) ]] || { echo "dotadd: $src contains a git repository; not moving it" >&2; return 1; }
+
+  mkdir -p "$pkg/.config" && mv "$src" "$pkg/.config/" || return 1
+  if ! stow -d ~/dotfiles -t ~ "$name"; then
+    mv "$pkg/.config/$name" "$src" && rmdir "$pkg/.config" "$pkg"
+    echo "dotadd: stow failed; $src was put back" >&2; return 1
+  fi
+
+  echo "Added $name. Check these for secrets before running dotsync:"
+  (cd "$pkg" && find . -type f | sed 's|^\./|  |')
+}

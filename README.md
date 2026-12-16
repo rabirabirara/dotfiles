@@ -42,12 +42,17 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 3. Link the files:
 
    ```bash
-   cd ~/dotfiles && stow -t ~ bash tmux ghostty nvim
+   cd ~/dotfiles && stow -t ~ */
    ```
 
 4. Open a new terminal, then run `nvim`. Plugins install on first launch.
 
 Language servers are not included; install them from `:Mason`.
+
+## Adding a config folder
+
+`dotadd htop` moves `~/.config/htop` into this repo and links it back. Check the
+listed files for secrets, then run `dotsync`.
 
 ## Syncing
 
