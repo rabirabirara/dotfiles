@@ -119,7 +119,6 @@ fi
 # Pi
 export PATH="/home/sgouw/.pi/agent/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
-export PATH="$HOME/.local/bin:$PATH"
 
 # 1: zoxide
 eval "$(zoxide init bash)"
