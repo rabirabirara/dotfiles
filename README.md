@@ -40,12 +40,14 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
    for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .claude/CLAUDE.md; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
    ```
 
-3. Link the files. Create `~/.claude/skills` first, so Stow links only the
-   Claude files in this repo instead of the whole `~/.claude` folder (which
-   holds credentials and conversation logs):
+3. Link the files. Create these folders first, so Stow links only the files in
+   this repo into them instead of linking each whole folder to the repo. That
+   would put other programs' files into the repo: credentials and conversation
+   logs in `~/.claude`, other apps' login entries in `~/.config/autostart`,
+   installed programs like `claude` in `~/.local/bin`.
 
    ```bash
-   mkdir -p ~/.claude/skills
+   mkdir -p ~/.claude/skills ~/.config/autostart ~/.local/bin
    cd ~/dotfiles && stow -t ~ */
    ```
 
