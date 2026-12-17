@@ -1,0 +1,13 @@
+# Basalt inference server, with the models in ~/.config/basalt/basalt_config.json.
+# romulus starts it at login; journalctl --user -u basalt shows its log.
+[Unit]
+Description=Basalt inference server
+
+[Service]
+ExecStart=%h/Source/basalt/bin/basalt serve --config %h/.config/basalt/basalt_config.json
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

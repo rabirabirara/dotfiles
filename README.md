@@ -47,7 +47,7 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
    installed programs like `claude` in `~/.local/bin`.
 
    ```bash
-   mkdir -p ~/.claude/skills ~/.config/autostart ~/.local/bin
+   mkdir -p ~/.claude/skills ~/.config/autostart ~/.config/systemd/user ~/.local/bin ~/.pi/agent
    cd ~/dotfiles && stow -t ~ */
    ```
 
@@ -57,10 +57,12 @@ Language servers are not included; install them from `:Mason`.
 
 ## romulus
 
-`romulus` starts the llama.cpp router (`llama service`) with my presets if it
-isn't already serving, then shows its state in the GNOME top bar: red when a
-model is loaded, amber while one loads, green when nothing is loaded. It runs at
-login from `autostart/`; `romulus --no-tray` only does the start check.
+`romulus` starts Basalt (the systemd user service `basalt`, from
+`systemd/`) if it isn't already serving, then shows its state in the GNOME top
+bar: red when a model is loaded, amber while one loads, green when nothing is
+loaded. It runs at login from `autostart/`; `romulus --no-tray` only does the
+start check. Basalt is built from source in `~/Source/basalt`; its config is in
+`basalt/`. After stowing `systemd/`, run `systemctl --user daemon-reload`.
 
 ## Adding a config folder
 
@@ -72,6 +74,12 @@ listed files for secrets, then run `dotsync`.
 `claude/` holds my Claude Code instructions (`CLAUDE.md`) and personal skills.
 Its `.gitignore` only lets those through; add a new skill folder to that
 allowlist when you create one.
+
+## pi
+
+`pi/` holds only pi's `models.json`, which adds Basalt as a provider. The rest
+of `~/.pi/agent` (logins, sessions) stays out of this repo, which is why setup
+creates `~/.pi/agent` before stowing.
 
 ## Syncing
 

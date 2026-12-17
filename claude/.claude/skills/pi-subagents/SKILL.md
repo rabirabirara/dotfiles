@@ -1,27 +1,30 @@
 ---
 name: pi-subagents
-description: Delegate simple, well-specified work (coding with a clear spec, gathering, summarizing) to a local pi agent running Qwen4 on the user's llama.cpp router, then verify the result. Use when the user asks to use pi, pi subagents, the local model or Qwen for a task, or to offload simple work to a local agent.
+description: Delegate simple, well-specified work (coding with a clear spec, gathering, summarizing) to a local pi agent running Qwen4 on the user's Basalt server, then verify the result. Use when the user asks to use pi, pi subagents, the local model or Qwen for a task, or to offload simple work to a local agent.
 ---
 
 # pi subagents
 
 The user runs `pi` (pi.dev coding agent, `~/.pi/agent/bin/pi`) against a local
-llama.cpp router (`llama service`, http://127.0.0.1:9931, presets in
-`~/.config/llama/models.ini`). The default model is `llama.cpp/swift-q8-16`:
-Swift Qwen4-35B-A3B Q8_0 (loads on startup). The base model is
-`llama.cpp/qwen4-q8` (240k context, 4 slots).
+Basalt server (systemd user service `basalt`, http://127.0.0.1:9932, config in
+`~/.config/basalt/basalt_config.json`, pi provider `basalt` in
+`~/.pi/agent/models.json`). The user runs only Basalt now; llama.cpp stays
+installed but stopped, and both cannot hold the GPU at once.
 
-Swift presets (the suffix is how many layers keep their experts in system RAM;
-all slots of a preset share one context pool). Measured, 600-token replies:
+The default model is `basalt/swift-mxfp8`: Swift Qwen4-35B-A3B in MXFP8,
+close to Q8_0 quality. Measured, 600-token replies (tok/s):
 
-| Model | Slots | Context pool | 1 run | 4 at once (total) | 6 at once (total) |
-|---|---|---|---|---|---|
-| `swift-q8-16` | 4 | 192k | 85 tok/s | 137 tok/s | — |
-| `swift-q8-20` | 6 | 288k | 77 tok/s | 121 tok/s | 140 tok/s |
-| `swift-q8-24` | 6 | 380k | 66 tok/s | 104 tok/s | 122 tok/s |
+| Model | Use | 1 run | 6 at once (total) |
+|---|---|---|---|
+| `basalt/swift-mxfp8` | default | 320-500 | 880-1,140 |
+| `basalt/swift-nvfp4` | fastest, more quality loss (4-bit) | 410-680 | 1,310-1,780 |
+| `basalt/qwen4-mxfp8` | base Qwen4, for comparison | 350-440 | 910-1,230 |
 
-Use `swift-q8-16` by default. Use `--model llama.cpp/swift-q8-20` or `-24`
-only when you need 4-5 subagents at once or long contexts.
+Code runs faster than prose (speculative decoding guesses it better). Each
+conversation may reach 262k tokens; the 6 slots share one KV pool that grows
+as needed, and on MXFP8 it grows by moving experts to RAM, which slows it.
+
+Use `swift-mxfp8` unless the user asks for another model.
 
 Use pi subagents for executor work: a coding task with a clear spec, or
 gathering and summarizing. Keep planning, judgment calls and reviews for
@@ -45,10 +48,11 @@ pi made, its final message and a `RESULT` line.
 | 10 | question | Answer it with `--session ID` |
 | 11 | blocked | Read NOTES; fix the cause or take over |
 | 12 | no-report | Read the log; it ignored the protocol |
-| 20 | — | Router down: `llama service start --models-preset ~/.config/llama/models.ini` |
+| 20 | — | Basalt down: `systemctl --user start basalt` (log: `journalctl --user -u basalt`) |
 | 124 | — | Timed out; check the log for what it was doing |
 
-Options: `--thinking low|high|xhigh` for Qwen4 models (default `xhigh`),
+Options: `--thinking low|high|xhigh` for Qwen4 models (default `xhigh` for
+Swift models, `high` for others),
 `--tools read,edit,write,bash` (allowlist), `--model`, `--timeout SECS`
 (default 1500), `--rw PATH` (extra writable path), `--no-sandbox`.
 
@@ -64,9 +68,10 @@ Every run is wrapped in bubblewrap (`bwrap`) by default:
   pi's settings. Only sessions are saved.
 - Secrets are hidden: `~/.ssh`, `~/.gnupg`, `~/.config/gh` are empty;
   Claude credentials, `~/.git-credentials` and `~/.netrc` are blanked; pi's
-  `auth.json` is a copy holding only the llama.cpp router address.
+  `auth.json` is a copy holding only the llama.cpp router address (Basalt's
+  provider and dummy key are in `models.json`).
 - Not isolated: other files are readable, and the network is open (pi must
-  reach the router on localhost).
+  reach the model server on localhost).
 - `run.sh` refuses `--cwd` of `/`, `~`, `~/.pi`, `~/.claude`, `~/.ssh` or
   `~/.gnupg`. Give each task its own project folder.
 
@@ -109,19 +114,18 @@ the files, and compare the tool calls in the summary with what it claims.
 
 - Small tasks take seconds to a minute. Anything that may exceed ~8 minutes:
   run `run.sh` with `run_in_background: true` and wait for the notification.
-- Each preset has one shared context pool, also used by the user's own pi
-  sessions. Leave one slot free: run at most 3 subagents at once on
-  `swift-q8-16`, at most 5 on `swift-q8-20` or `swift-q8-24`. Thinking fills
+- Basalt runs 6 requests at once (more queue), shared with the user's own pi
+  sessions. Leave one free: run at most 5 subagents at once. Thinking fills
   the pool fast, so more agents means smaller tasks each.
-- The user wants every run at `xhigh` thinking (the default). Do not lower it
-  unless the user asks. Thinking is most of the context, so keep tasks small
-  and watch the context figure in the summary.
-- Qwen4 models (`qwen4-q8`, `swift-q8-*`) accept only `low`, `high` and `xhigh`
-  thinking; `minimal`, `medium` and `max` are rejected by their template.
+- The user wants Swift models run at `xhigh` thinking and other Qwen4 models
+  at `high` (both are `run.sh`'s defaults). Do not lower them unless the user
+  asks. Thinking is most of the context, so keep tasks small and watch the
+  context figure in the summary.
+- Qwen4 models take only `off`, `low`, `high` and `xhigh` thinking; pi hides
+  the other levels for the `basalt` models.
 - The Swift models are a fine-tune trained for `xhigh`; it is said to use far
-  fewer thinking tokens. Only one preset can be loaded at a time; selecting
-  another makes the router swap models (about a minute), which cuts off any
-  run using the old one. Don't mix models across parallel runs.
-- pi learns new presets only when it starts interactively or in RPC mode. If
-  `pi --list-models` lacks one, run `(sleep 10) | pi --mode rpc --no-session`
-  while that preset is loaded.
+  fewer thinking tokens. Basalt holds one model at a time; a request for
+  another makes it swap (about 15-30 s), which cuts off any run using the old
+  one. Don't mix models across parallel runs.
+- A new Basalt model needs an entry in both `basalt_config.json` and pi's
+  `models.json` (with the same `thinkingLevelMap` as the others).

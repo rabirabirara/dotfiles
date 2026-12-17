@@ -1,0 +1,2 @@
+# Basalt keeps its request and token counts next to the config.
+.config/basalt/*.totals*.json

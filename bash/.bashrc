@@ -143,7 +143,9 @@ export LLAMA_BASE_URL=http://127.0.0.1:9931
 # llama.cpp router: presets file, so plain `llama service start` serves them
 export LLAMA_ARG_MODELS_PRESET="$HOME/.config/llama/models.ini"
 
-# Basalt (built from source). It has no default config path, so basalt-serve passes ours.
-# It cannot run beside a loaded llama.cpp model: both need the whole GPU.
+# Basalt (built from source), my model server: the systemd user service `basalt`
+# (romulus starts it at login). basalt-serve runs it in the foreground instead;
+# it has no default config path, so the alias passes ours. It cannot run beside
+# a loaded llama.cpp model: both need the whole GPU.
 export PATH="$HOME/Source/basalt/bin:$PATH"
 alias basalt-serve='basalt serve --config "$HOME/.config/basalt/basalt_config.json"'

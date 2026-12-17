@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one task (or one follow-up) through a pi subagent on the local llama.cpp router.
+# Run one task (or one follow-up) through a pi subagent on the local Basalt server.
 #
 # Usage:
 #   run.sh [options] "message"
@@ -8,8 +8,9 @@
 # Options:
 #   --cwd DIR          directory the subagent works in (default: current directory)
 #   --session ID       resume an existing pi session (answer a QUESTION or give a follow-up)
-#   --model M          pi model (default: llama.cpp/swift-q8-16)
-#   --thinking LEVEL   low|high|xhigh for Qwen4 models (default: xhigh)
+#   --model M          pi model (default: basalt/swift-mxfp8)
+#   --thinking LEVEL   low|high|xhigh for Qwen4 models (default: xhigh for Swift
+#                      models, which are trained for it; high for others)
 #   --tools LIST       comma-separated pi tool allowlist (default: pi's defaults)
 #   --timeout SECS     kill the run after this long (default: 1500)
 #   --name NAME        session display name for a new session
@@ -26,18 +27,19 @@
 # Sandbox (bubblewrap, on by default): the whole filesystem is read-only except
 # --cwd, pi's session folder, a private /tmp and any --rw paths. Secret folders
 # (~/.ssh, ~/.gnupg, pi and Claude credentials, gh config) are hidden. The
-# network is shared, since pi must reach the llama.cpp router on localhost.
+# network is shared, since pi must reach the model server on localhost.
 #
 # Exit codes: 0 done, 10 question, 11 blocked, 12 finished without a report,
-#             20 router not reachable, 21 bad arguments, 124 timed out, other = pi error.
+#             20 model server not reachable, 21 bad arguments, 124 timed out, other = pi error.
 set -uo pipefail
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PI="${PI_BIN:-$HOME/.pi/agent/bin/pi}"
-BASE_URL="${LLAMA_BASE_URL:-http://127.0.0.1:9931}"
+BASALT_URL="${BASALT_BASE_URL:-http://127.0.0.1:9932}"
+LLAMA_URL="${LLAMA_BASE_URL:-http://127.0.0.1:9931}"
 LOG_DIR="${PI_SUBAGENT_LOG_DIR:-$HOME/.local/state/pi-subagents}"
 
-cwd="$PWD"; session=""; model="llama.cpp/swift-q8-16"; thinking="xhigh"; tools=""
+cwd="$PWD"; session=""; model="basalt/swift-mxfp8"; thinking=""; tools=""
 timeout_s=1500; name=""; spec_file=""; message=""; sandbox=1; rw_paths=()
 session_dir=""; isolate_home=0; allow_paths=(); overlay_paths=()
 
@@ -64,6 +66,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -z $thinking ]]; then
+  case "$model" in *swift*) thinking="xhigh" ;; *) thinking="high" ;; esac
+fi
+
 if [[ -n "$spec_file" ]]; then
   [[ -r "$spec_file" ]] || { echo "run.sh: cannot read $spec_file" >&2; exit 21; }
   message="$(cat "$spec_file")${message:+$'\n\n'$message}"
@@ -86,9 +92,13 @@ if [[ -n "$session_dir" ]]; then
   mkdir -p "$session_dir" && session_dir="$(cd "$session_dir" && pwd -P)" || exit 21
 fi
 
-# The router must be up for llama.cpp models (it loads the model on demand).
-if [[ "$model" == llama.cpp/* ]] && ! curl -s -m 3 "$BASE_URL/health" | grep -q ok; then
-  echo "run.sh: llama.cpp router not reachable at $BASE_URL (start it: llama service start --models-preset ~/.config/llama/models.ini)" >&2
+# The server must be up (both load the model on demand).
+if [[ "$model" == basalt/* ]] && ! curl -s -m 3 "$BASALT_URL/health" | grep -q '"ok"'; then
+  echo "run.sh: Basalt not reachable at $BASALT_URL (start it: systemctl --user start basalt)" >&2
+  exit 20
+fi
+if [[ "$model" == llama.cpp/* ]] && ! curl -s -m 3 "$LLAMA_URL/health" | grep -q ok; then
+  echo "run.sh: llama.cpp router not reachable at $LLAMA_URL (start it: llama service start)" >&2
   exit 20
 fi
 
@@ -148,7 +158,8 @@ if [[ $sandbox -eq 1 ]]; then
     p="$(realpath "$p")"; runner+=(--bind "$p" "$p")
   done
   # pi's auth.json also holds cloud tokens: give pi a throwaway copy with only
-  # the llama.cpp entry (the router address, no secret).
+  # the llama.cpp entry (the router address, no secret). Basalt needs no entry:
+  # its provider and dummy key are in models.json.
   sandbox_auth="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/pi-subagent-auth.XXXXXX")"
   trap 'rm -f "$sandbox_auth"' EXIT
   python3 -I -c '

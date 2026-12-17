@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=romulus
-Comment=Start llama.cpp and show its state in the top bar
+Comment=Start Basalt and show its state in the top bar
 Exec=sh -c "exec \\"\\$HOME/.local/bin/romulus\\""
 Icon=utilities-system-monitor
 Terminal=false

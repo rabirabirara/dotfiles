@@ -1,4 +1,5 @@
-// Basalt router: start with `basalt-serve` (alias in ~/.bashrc).
+// Basalt router: runs as the systemd user service `basalt` (romulus starts it at login);
+// `basalt-serve` (alias in ~/.bashrc) runs it in the foreground instead.
 // One model is loaded at a time; a request's "model" picks it (the router swaps as needed).
 // Basalt cannot run beside a loaded llama.cpp model: both need the whole GPU.
 // Settings reference: ~/Source/basalt/docs/configuration/index.md
@@ -10,19 +11,23 @@
     // Longest context any one conversation may reach (the Swift card's tested length).
     "max-context": 262144,
     // Requests that run at once.
-    "max-running": 6,
-    // Swift is trained and benchmarked for xhigh.
-    "reasoning-effort": "xhigh"
+    "max-running": 6
     // expert-cache is left at auto: as many experts in VRAM as fit; the KV pool
     // takes the least-used experts' slots when conversations grow.
   },
+  // reasoning-effort: Swift is trained and benchmarked for xhigh (Basalt lists it as max,
+  // the Qwen4 template's top level); high is enough for the base model.
   "models": [
-    // Swift NVFP4: every expert fits in VRAM (all stay there up to ~400k tokens of KV).
-    { "alias": "swift-nvfp4", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-NVFP4.basalt" },
-    // Swift MXFP8: closer to Q8_0 quality; ~17% of experts run from RAM at start.
-    { "alias": "swift-mxfp8", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-MXFP8.basalt" },
+    // Swift MXFP8, the default: close to Q8_0 quality; ~17% of experts run from RAM at start.
+    { "alias": "swift-mxfp8", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-MXFP8.basalt",
+      "reasoning-effort": "xhigh" },
+    // Swift NVFP4: fastest, with more quality loss; every expert fits in VRAM
+    // (all stay there up to ~400k tokens of KV).
+    { "alias": "swift-nvfp4", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-NVFP4.basalt",
+      "reasoning-effort": "xhigh" },
     // Base Qwen4 MXFP8 (jesdga's pack), for comparison with Swift.
-    { "alias": "qwen4-mxfp8", "model": "/home/sgouw/Models/basalt/qwen4/Qwen4-35B-A3B-MXFP8.basalt" }
+    { "alias": "qwen4-mxfp8", "model": "/home/sgouw/Models/basalt/qwen4/Qwen4-35B-A3B-MXFP8.basalt",
+      "reasoning-effort": "high" }
   ],
   "server": {
     // llama.cpp's router uses 9931.

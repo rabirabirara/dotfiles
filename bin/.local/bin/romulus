@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""romulus: start the llama.cpp router if it isn't serving, and show its state
-as a GNOME top-bar icon (red = model loaded, amber = loading, green = idle).
+"""romulus: start Basalt (the systemd user service `basalt`) if it isn't serving,
+and show its state as a GNOME top-bar icon (red = model loaded, amber = loading,
+green = idle).
 
 usage: romulus [--no-tray]
 
@@ -10,7 +11,6 @@ Needs gir1.2-ayatanaappindicator3-0.1 and the ubuntu-appindicators extension.
 import fcntl
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -19,11 +19,8 @@ import urllib.request
 import webbrowser
 
 HOME = os.path.expanduser("~")
-BASE_URL = os.environ.get("LLAMA_BASE_URL", "http://127.0.0.1:9931").rstrip("/")
-PRESETS = os.environ.get("LLAMA_ARG_MODELS_PRESET", f"{HOME}/.config/llama/models.ini")
-# Prefer the CUDA build: autostart doesn't read .bashrc, so PATH may lack it
-BUILD_LLAMA = f"{HOME}/Source/llama.cpp/build/bin/llama"
-LLAMA = BUILD_LLAMA if os.access(BUILD_LLAMA, os.X_OK) else shutil.which("llama")
+BASE_URL = os.environ.get("BASALT_BASE_URL", "http://127.0.0.1:9932").rstrip("/")
+SERVICE = "basalt"
 RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/romulus-{os.getuid()}", "romulus")
 POLL_MS = 2000
 START_GRACE = 120  # seconds a fresh start may take before the router answers
@@ -32,7 +29,7 @@ COLORS = {"loaded": "#e01b24", "loading": "#f5a623", "idle": "#2ec27e", "down": 
 
 
 def fetch(path):
-    """Return parsed JSON from the router, or None if it isn't answering."""
+    """Return parsed JSON from the server, or None if it isn't answering."""
     try:
         with urllib.request.urlopen(BASE_URL + path, timeout=1.5) as r:
             return json.load(r)
@@ -44,35 +41,40 @@ def fetch(path):
 
 def router_state():
     """Return (state, description). state is a key of COLORS."""
-    models = fetch("/models")
+    models = fetch("/v1/models")
     if models is None:
-        return "down", "llama.cpp: not running"
+        return "down", "Basalt: not running"
     data = models.get("data")
     if data is None:
-        return "loading", "llama.cpp: starting"
+        return "loading", "Basalt: starting"
     by_status = {}
     for m in data:
-        by_status.setdefault(m.get("status", {}).get("value"), []).append(m["id"])
-    for status, state in (("loading", "loading"), ("downloading", "loading"),
-                          ("loaded", "loaded"), ("sleeping", "idle")):
+        status = m.get("status", {}).get("value")
+        if status == "loaded" and m.get("asleep"):
+            status = "asleep"
+        by_status.setdefault(status, []).append(m["id"])
+    for status, state in (("loading", "loading"), ("loaded", "loaded"),
+                          ("asleep", "idle"), ("failed", "idle")):
         if status in by_status:
-            return state, f"llama.cpp: {status} {', '.join(by_status[status])}"
-    return "idle", "llama.cpp: running, no model loaded"
+            return state, f"Basalt: {status} {', '.join(by_status[status])}"
+    return "idle", "Basalt: running, no model loaded"
+
+
+def systemctl(action):
+    subprocess.run(["systemctl", "--user", action, SERVICE],
+                   stdin=subprocess.DEVNULL, check=False, timeout=90)
 
 
 def start_service():
-    """Start the router unless something already answers on its address."""
-    if fetch("/models") is not None:
+    """Start Basalt unless something already answers on its address."""
+    if fetch("/v1/models") is not None:
         return False
-    if not LLAMA:
-        sys.exit("romulus: llama not found")
-    subprocess.run([LLAMA, "service", "start", "--models-preset", PRESETS],
-                   stdin=subprocess.DEVNULL, check=False, timeout=60)
+    systemctl("start")
     return True
 
 
 def stop_service():
-    subprocess.run([LLAMA, "service", "stop"], stdin=subprocess.DEVNULL, check=False, timeout=60)
+    systemctl("stop")
 
 
 def write_icons():
@@ -117,14 +119,14 @@ def run_tray(started_at):
         state, text = router_state()
         # Right after a start the router may not answer yet: show it as loading
         if state == "down" and shown["since"] and time.time() - shown["since"] < START_GRACE:
-            state, text = "loading", "llama.cpp: starting"
+            state, text = "loading", "Basalt: starting"
         elif state != "down":
             shown["since"] = None
         if state != shown["state"]:
             ind.set_icon_full(f"romulus-{state}", text)
             shown["state"] = state
         status_item.set_label(text)
-        toggle_item.set_label("Start llama.cpp" if state == "down" else "Stop llama.cpp")
+        toggle_item.set_label("Start Basalt" if state == "down" else "Stop Basalt")
         open_item.set_sensitive(state != "down")
         return True
 
