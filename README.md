@@ -15,11 +15,12 @@ sudo apt install -y \
   neovim tmux ghostty \
   zoxide eza yazi \
   nodejs npm python3-venv \
-  llama.cpp-tools
+  llama.cpp-tools gir1.2-ayatanaappindicator3-0.1
 ```
 
 - `build-essential` compiles the Treesitter parsers.
 - `nodejs`, `npm`, `python3-venv`, `curl` and `unzip` are used by Mason.
+- `gir1.2-ayatanaappindicator3-0.1` lets `romulus` show its top-bar icon.
 - `llama.cpp-tools` provides `llama-server` for llama.vim. I build llama.cpp
   from source for GPU support, and `.bashrc` prefers that build if present.
 
@@ -51,6 +52,13 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 4. Open a new terminal, then run `nvim`. Plugins install on first launch.
 
 Language servers are not included; install them from `:Mason`.
+
+## romulus
+
+`romulus` starts the llama.cpp router (`llama service`) with my presets if it
+isn't already serving, then shows its state in the GNOME top bar: red when a
+model is loaded, amber while one loads, green when nothing is loaded. It runs at
+login from `autostart/`; `romulus --no-tray` only does the start check.
 
 ## Adding a config folder
 

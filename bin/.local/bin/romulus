@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""romulus: start the llama.cpp router if it isn't serving, and show its state
+as a GNOME top-bar icon (red = model loaded, amber = loading, green = idle).
+
+usage: romulus [--no-tray]
+
+Only one icon runs at a time; running romulus again just does the start check.
+Needs gir1.2-ayatanaappindicator3-0.1 and the ubuntu-appindicators extension.
+"""
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+
+HOME = os.path.expanduser("~")
+BASE_URL = os.environ.get("LLAMA_BASE_URL", "http://127.0.0.1:9931").rstrip("/")
+PRESETS = os.environ.get("LLAMA_ARG_MODELS_PRESET", f"{HOME}/.config/llama/models.ini")
+# Prefer the CUDA build: autostart doesn't read .bashrc, so PATH may lack it
+BUILD_LLAMA = f"{HOME}/Source/llama.cpp/build/bin/llama"
+LLAMA = BUILD_LLAMA if os.access(BUILD_LLAMA, os.X_OK) else shutil.which("llama")
+RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/romulus-{os.getuid()}", "romulus")
+POLL_MS = 2000
+START_GRACE = 120  # seconds a fresh start may take before the router answers
+
+COLORS = {"loaded": "#e01b24", "loading": "#f5a623", "idle": "#2ec27e", "down": "#2ec27e"}
+
+
+def fetch(path):
+    """Return parsed JSON from the router, or None if it isn't answering."""
+    try:
+        with urllib.request.urlopen(BASE_URL + path, timeout=1.5) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:  # e.g. 503 while the router starts up
+        return {"error": e.code}
+    except (OSError, ValueError):
+        return None
+
+
+def router_state():
+    """Return (state, description). state is a key of COLORS."""
+    models = fetch("/models")
+    if models is None:
+        return "down", "llama.cpp: not running"
+    data = models.get("data")
+    if data is None:
+        return "loading", "llama.cpp: starting"
+    by_status = {}
+    for m in data:
+        by_status.setdefault(m.get("status", {}).get("value"), []).append(m["id"])
+    for status, state in (("loading", "loading"), ("downloading", "loading"),
+                          ("loaded", "loaded"), ("sleeping", "idle")):
+        if status in by_status:
+            return state, f"llama.cpp: {status} {', '.join(by_status[status])}"
+    return "idle", "llama.cpp: running, no model loaded"
+
+
+def start_service():
+    """Start the router unless something already answers on its address."""
+    if fetch("/models") is not None:
+        return False
+    if not LLAMA:
+        sys.exit("romulus: llama not found")
+    subprocess.run([LLAMA, "service", "start", "--models-preset", PRESETS],
+                   stdin=subprocess.DEVNULL, check=False, timeout=60)
+    return True
+
+
+def stop_service():
+    subprocess.run([LLAMA, "service", "stop"], stdin=subprocess.DEVNULL, check=False, timeout=60)
+
+
+def write_icons():
+    os.makedirs(RUNTIME, exist_ok=True)
+    for state, color in COLORS.items():
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
+               f'<circle cx="8" cy="8" r="6" fill="{color}"/></svg>')
+        with open(os.path.join(RUNTIME, f"romulus-{state}.svg"), "w") as f:
+            f.write(svg)
+
+
+def run_tray(started_at):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    # The glib port of this library would avoid its deprecation warning, but
+    # GNOME's AppIndicators extension can't open that port's menus.
+    gi.require_version("AyatanaAppIndicator3", "0.1")
+    from gi.repository import AyatanaAppIndicator3 as AppIndicator, GLib, Gtk
+
+    write_icons()
+    ind = AppIndicator.Indicator.new("romulus", "romulus-down",
+                                     AppIndicator.IndicatorCategory.APPLICATION_STATUS)
+    ind.set_icon_theme_path(RUNTIME)
+    ind.set_status(AppIndicator.IndicatorStatus.ACTIVE)
+    ind.set_title("romulus")
+
+    menu = Gtk.Menu()
+    status_item = Gtk.MenuItem(label="")
+    status_item.set_sensitive(False)
+    toggle_item = Gtk.MenuItem(label="")
+    open_item = Gtk.MenuItem(label="Open web UI")
+    quit_item = Gtk.MenuItem(label="Quit romulus")
+    for item in (status_item, Gtk.SeparatorMenuItem(), toggle_item, open_item,
+                 Gtk.SeparatorMenuItem(), quit_item):
+        menu.append(item)
+    menu.show_all()
+    ind.set_menu(menu)
+
+    shown = {"state": None, "since": started_at}
+
+    def refresh():
+        state, text = router_state()
+        # Right after a start the router may not answer yet: show it as loading
+        if state == "down" and shown["since"] and time.time() - shown["since"] < START_GRACE:
+            state, text = "loading", "llama.cpp: starting"
+        elif state != "down":
+            shown["since"] = None
+        if state != shown["state"]:
+            ind.set_icon_full(f"romulus-{state}", text)
+            shown["state"] = state
+        status_item.set_label(text)
+        toggle_item.set_label("Start llama.cpp" if state == "down" else "Stop llama.cpp")
+        open_item.set_sensitive(state != "down")
+        return True
+
+    def toggle(_):
+        if shown["state"] == "down":
+            if start_service():
+                shown["since"] = time.time()
+        else:
+            stop_service()
+            shown["since"] = None
+        refresh()
+
+    toggle_item.connect("activate", toggle)
+    open_item.connect("activate", lambda _: webbrowser.open(BASE_URL))
+    quit_item.connect("activate", lambda _: Gtk.main_quit())
+
+    refresh()
+    GLib.timeout_add(POLL_MS, refresh)
+    Gtk.main()
+
+
+def main():
+    args = sys.argv[1:]
+    if args not in ([], ["--no-tray"]):
+        sys.exit("usage: romulus [--no-tray]")
+    started_at = time.time() if start_service() else None
+    if args:
+        return
+    os.makedirs(RUNTIME, exist_ok=True)
+    lock = open(os.path.join(RUNTIME, "tray.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return  # an icon is already showing
+    run_tray(started_at)
+
+
+if __name__ == "__main__":
+    main()
