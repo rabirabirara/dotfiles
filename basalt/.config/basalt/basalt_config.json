@@ -8,22 +8,22 @@
   "engine": {
     // Full 16-bit KV cache; the pool is shared by all slots and grows with use.
     "kv": "fp16",
-    // Longest context any one conversation may reach (the Swift card's tested length).
+    // Longest context any one conversation may reach (the Swift card's tested length;
+    // pi compacts at 200k, see ~/.pi/agent/settings.json).
     "max-context": 262144,
-    // Requests that run at once.
-    "max-running": 6
-    // expert-cache is left at auto: as many experts in VRAM as fit; the KV pool
-    // takes the least-used experts' slots when conversations grow.
+    // Requests that run at once. The pool tops out at ~1.17M tokens on the 5090, so all
+    // slots full at once is 4 x 262k, 6 x 195k or 8 x 146k; past that a conversation is
+    // paused to RAM until there is room (nothing is lost, it waits).
+    "max-running": 8
+    // expert-cache is left at auto: as many experts in VRAM as fit; the KV pool takes
+    // the least-used experts' slots as conversations grow. A fixed count only gives up
+    // speed earlier: the pool reaches the same ~1.17M either way (measured 2026-12-17).
   },
   // reasoning-effort: Swift is trained and benchmarked for xhigh (Basalt lists it as max,
   // the Qwen4 template's top level); high is enough for the base model.
   "models": [
     // Swift MXFP8, the default: close to Q8_0 quality; ~17% of experts run from RAM at start.
     { "alias": "swift-mxfp8", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-MXFP8.basalt",
-      "reasoning-effort": "xhigh" },
-    // Swift NVFP4: fastest, with more quality loss; every expert fits in VRAM
-    // (all stay there up to ~400k tokens of KV).
-    { "alias": "swift-nvfp4", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-NVFP4.basalt",
       "reasoning-effort": "xhigh" },
     // Base Qwen4 MXFP8 (jesdga's pack), for comparison with Swift.
     { "alias": "qwen4-mxfp8", "model": "/home/sgouw/Models/basalt/qwen4/Qwen4-35B-A3B-MXFP8.basalt",

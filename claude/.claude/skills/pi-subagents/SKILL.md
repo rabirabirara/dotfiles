@@ -12,19 +12,23 @@ Basalt server (systemd user service `basalt`, http://127.0.0.1:9932, config in
 installed but stopped, and both cannot hold the GPU at once.
 
 The default model is `basalt/swift-mxfp8`: Swift Qwen4-35B-A3B in MXFP8,
-close to Q8_0 quality. Measured, 600-token replies (tok/s):
+close to Q8_0 quality, with a 16-bit KV cache. The user requires 8-bit weights
+and 16-bit KV: never switch to a 4-bit model or a smaller KV type to fit more.
+`basalt/qwen4-mxfp8` is the base Qwen4, kept for comparison.
 
-| Model | Use | 1 run | 6 at once (total) |
+Basalt runs up to 8 requests at once. All of them share one KV pool of about
+1.17M tokens, which grows by moving experts from VRAM to RAM, so speed depends
+on how much context is in use across all running agents. Measured code
+tok/s per agent (600-token replies; prose is slower for one agent and about
+the same at 4 or more):
+
+| Context in use, all agents | 1 agent | 4 agents | 8 agents |
 |---|---|---|---|
-| `basalt/swift-mxfp8` | default | 320-500 | 880-1,140 |
-| `basalt/swift-nvfp4` | fastest, more quality loss (4-bit) | 410-680 | 1,310-1,780 |
-| `basalt/qwen4-mxfp8` | base Qwen4, for comparison | 350-440 | 910-1,230 |
+| under ~350k | 450-590 | 220-270 | 150-180 |
+| 650k | 280 | 120 | 80 |
+| 960k | 180 | 60 | 35 |
 
-Code runs faster than prose (speculative decoding guesses it better). Each
-conversation may reach 262k tokens; the 6 slots share one KV pool that grows
-as needed, and on MXFP8 it grows by moving experts to RAM, which slows it.
-
-Use `swift-mxfp8` unless the user asks for another model.
+Each conversation is capped at 262k tokens, and pi compacts it at 200k.
 
 Use pi subagents for executor work: a coding task with a clear spec, or
 gathering and summarizing. Keep planning, judgment calls and reviews for
@@ -114,17 +118,23 @@ the files, and compare the tool calls in the summary with what it claims.
 
 - Small tasks take seconds to a minute. Anything that may exceed ~8 minutes:
   run `run.sh` with `run_in_background: true` and wait for the notification.
-- Basalt runs 6 requests at once (more queue), shared with the user's own pi
-  sessions. Leave one free: run at most 5 subagents at once. Thinking fills
-  the pool fast, so more agents means smaller tasks each.
+- Basalt runs 8 requests at once (more queue). The user's own pi sessions
+  share them, so count those too. How many subagents to run depends on how
+  much context each needs, because all slots full at once must fit the pool:
+  - up to 4: each can reach the full 262k; the fast case.
+  - 5-6: about 195k each.
+  - 7-8: small tasks only (about 146k each). Past the pool, Basalt pauses a
+    conversation into RAM until there is room: nothing is lost, but agents
+    wait and everything slows down.
+  Thinking fills the pool fast, so more agents means smaller tasks each.
 - The user wants Swift models run at `xhigh` thinking and other Qwen4 models
   at `high` (both are `run.sh`'s defaults). Do not lower them unless the user
   asks. Thinking is most of the context, so keep tasks small and watch the
   context figure in the summary.
 - Qwen4 models take only `off`, `low`, `high` and `xhigh` thinking; pi hides
   the other levels for the `basalt` models.
-- The Swift models are a fine-tune trained for `xhigh`; it is said to use far
-  fewer thinking tokens. Basalt holds one model at a time; a request for
+- Swift is a fine-tune trained for `xhigh`; it is said to use far fewer
+  thinking tokens. Basalt holds one model at a time; a request for
   another makes it swap (about 15-30 s), which cuts off any run using the old
   one. Don't mix models across parallel runs.
 - A new Basalt model needs an entry in both `basalt_config.json` and pi's
