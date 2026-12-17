@@ -7,9 +7,21 @@ description: Delegate simple, well-specified work (coding with a clear spec, gat
 
 The user runs `pi` (pi.dev coding agent, `~/.pi/agent/bin/pi`) against a local
 llama.cpp router (`llama service`, http://127.0.0.1:9931, presets in
-`~/.config/llama/models.ini`). The default model is `llama.cpp/swift-q8`:
-Swift Qwen4-35B-A3B Q8_0 (loads on startup), ~81-87 tok/s, 192k-token context
-shared by 4 slots. The base model is `llama.cpp/qwen4-q8` (240k context).
+`~/.config/llama/models.ini`). The default model is `llama.cpp/swift-q8-16`:
+Swift Qwen4-35B-A3B Q8_0 (loads on startup). The base model is
+`llama.cpp/qwen4-q8` (240k context, 4 slots).
+
+Swift presets (the suffix is how many layers keep their experts in system RAM;
+all slots of a preset share one context pool). Measured, 600-token replies:
+
+| Model | Slots | Context pool | 1 run | 4 at once (total) | 6 at once (total) |
+|---|---|---|---|---|---|
+| `swift-q8-16` | 4 | 192k | 85 tok/s | 137 tok/s | — |
+| `swift-q8-20` | 6 | 288k | 77 tok/s | 121 tok/s | 140 tok/s |
+| `swift-q8-24` | 6 | 380k | 66 tok/s | 104 tok/s | 122 tok/s |
+
+Use `swift-q8-16` by default. Use `--model llama.cpp/swift-q8-20` or `-24`
+only when you need 4-5 subagents at once or long contexts.
 
 Use pi subagents for executor work: a coding task with a clear spec, or
 gathering and summarizing. Keep planning, judgment calls and reviews for
@@ -97,13 +109,19 @@ the files, and compare the tool calls in the summary with what it claims.
 
 - Small tasks take seconds to a minute. Anything that may exceed ~8 minutes:
   run `run.sh` with `run_in_background: true` and wait for the notification.
-- The router has 4 slots and one shared context pool (192k for swift-q8), also used by
-  the user's own pi sessions. Run at most 3 subagents at once.
+- Each preset has one shared context pool, also used by the user's own pi
+  sessions. Leave one slot free: run at most 3 subagents at once on
+  `swift-q8-16`, at most 5 on `swift-q8-20` or `swift-q8-24`. Thinking fills
+  the pool fast, so more agents means smaller tasks each.
 - The user wants every run at `xhigh` thinking (the default). Do not lower it
   unless the user asks. Thinking is most of the context, so keep tasks small
   and watch the context figure in the summary.
-- Qwen4 models (`qwen4-q8`, `swift-q8`) accept only `low`, `high` and `xhigh`
+- Qwen4 models (`qwen4-q8`, `swift-q8-*`) accept only `low`, `high` and `xhigh`
   thinking; `minimal`, `medium` and `max` are rejected by their template.
-- `swift-q8` (192k context) is a fine-tune trained for `xhigh`; it is said to
-  use far fewer thinking tokens. Only one of `qwen4-q8` and `swift-q8` can be
-  loaded at a time; selecting the other makes the router swap models.
+- The Swift models are a fine-tune trained for `xhigh`; it is said to use far
+  fewer thinking tokens. Only one preset can be loaded at a time; selecting
+  another makes the router swap models (about a minute), which cuts off any
+  run using the old one. Don't mix models across parallel runs.
+- pi learns new presets only when it starts interactively or in RPC mode. If
+  `pi --list-models` lacks one, run `(sleep 10) | pi --mode rpc --no-session`
+  while that preset is loaded.

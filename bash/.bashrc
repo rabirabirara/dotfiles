@@ -91,6 +91,7 @@ fi
 alias ll='eza -la'
 alias la='eza -a'
 alias l='eza -F'
+alias tree='eza -T'
 
 # Add an "alert" alias for long running commands.  Use like so:
 #   sleep 10; alert
@@ -141,3 +142,8 @@ export PATH="$HOME/Source/llama.cpp/build/bin:$PATH"
 export LLAMA_BASE_URL=http://127.0.0.1:9931
 # llama.cpp router: presets file, so plain `llama service start` serves them
 export LLAMA_ARG_MODELS_PRESET="$HOME/.config/llama/models.ini"
+
+# Basalt (built from source). It has no default config path, so basalt-serve passes ours.
+# It cannot run beside a loaded llama.cpp model: both need the whole GPU.
+export PATH="$HOME/Source/basalt/bin:$PATH"
+alias basalt-serve='basalt serve --config "$HOME/.config/basalt/basalt_config.json"'

@@ -8,7 +8,7 @@
 # Options:
 #   --cwd DIR          directory the subagent works in (default: current directory)
 #   --session ID       resume an existing pi session (answer a QUESTION or give a follow-up)
-#   --model M          pi model (default: llama.cpp/swift-q8)
+#   --model M          pi model (default: llama.cpp/swift-q8-16)
 #   --thinking LEVEL   low|high|xhigh for Qwen4 models (default: xhigh)
 #   --tools LIST       comma-separated pi tool allowlist (default: pi's defaults)
 #   --timeout SECS     kill the run after this long (default: 1500)
@@ -37,7 +37,7 @@ PI="${PI_BIN:-$HOME/.pi/agent/bin/pi}"
 BASE_URL="${LLAMA_BASE_URL:-http://127.0.0.1:9931}"
 LOG_DIR="${PI_SUBAGENT_LOG_DIR:-$HOME/.local/state/pi-subagents}"
 
-cwd="$PWD"; session=""; model="llama.cpp/swift-q8"; thinking="xhigh"; tools=""
+cwd="$PWD"; session=""; model="llama.cpp/swift-q8-16"; thinking="xhigh"; tools=""
 timeout_s=1500; name=""; spec_file=""; message=""; sandbox=1; rw_paths=()
 session_dir=""; isolate_home=0; allow_paths=(); overlay_paths=()
 

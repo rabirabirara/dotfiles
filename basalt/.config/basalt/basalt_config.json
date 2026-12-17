@@ -1,0 +1,34 @@
+// Basalt router: start with `basalt-serve` (alias in ~/.bashrc).
+// One model is loaded at a time; a request's "model" picks it (the router swaps as needed).
+// Basalt cannot run beside a loaded llama.cpp model: both need the whole GPU.
+// Settings reference: ~/Source/basalt/docs/configuration/index.md
+{
+  "version": 2,
+  "engine": {
+    // Full 16-bit KV cache; the pool is shared by all slots and grows with use.
+    "kv": "fp16",
+    // Longest context any one conversation may reach (the Swift card's tested length).
+    "max-context": 262144,
+    // Requests that run at once.
+    "max-running": 6,
+    // Swift is trained and benchmarked for xhigh.
+    "reasoning-effort": "xhigh"
+    // expert-cache is left at auto: as many experts in VRAM as fit; the KV pool
+    // takes the least-used experts' slots when conversations grow.
+  },
+  "models": [
+    // Swift NVFP4: every expert fits in VRAM (all stay there up to ~400k tokens of KV).
+    { "alias": "swift-nvfp4", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-NVFP4.basalt" },
+    // Swift MXFP8: closer to Q8_0 quality; ~17% of experts run from RAM at start.
+    { "alias": "swift-mxfp8", "model": "/home/sgouw/Models/basalt/swift/Swift-Qwen4-35B-A3B-MXFP8.basalt" },
+    // Base Qwen4 MXFP8 (jesdga's pack), for comparison with Swift.
+    { "alias": "qwen4-mxfp8", "model": "/home/sgouw/Models/basalt/qwen4/Qwen4-35B-A3B-MXFP8.basalt" }
+  ],
+  "server": {
+    // llama.cpp's router uses 9931.
+    "host": "127.0.0.1",
+    "port": 9932,
+    // Load nothing until the first request.
+    "lazy": true
+  }
+}
