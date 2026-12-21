@@ -37,7 +37,7 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 2. Move any existing files out of the way, or Stow will refuse to link over them:
 
    ```bash
-   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .claude/CLAUDE.md; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
+   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .claude/CLAUDE.md .pi/agent/models.json .pi/agent/settings.json .pi/agent/agents; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
    ```
 
 3. Link the files. Create these folders first, so Stow links only the files in
