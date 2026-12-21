@@ -8,9 +8,9 @@
 # Options:
 #   --cwd DIR          directory the subagent works in (default: current directory)
 #   --session ID       resume an existing pi session (answer a QUESTION or give a follow-up)
-#   --model M          pi model (default: basalt/swift-mxfp8)
-#   --thinking LEVEL   low|high|xhigh for Qwen4 models (default: xhigh for Swift
-#                      models, which are trained for it; high for others)
+#   --model M          pi model (default: basalt/muse-glimmer)
+#   --thinking LEVEL   off|low|medium|high|xhigh for Muse Glimmer; low|high|xhigh for Qwen4
+#                      (default: high)
 #   --tools LIST       comma-separated pi tool allowlist (default: pi's defaults)
 #   --timeout SECS     kill the run after this long (default: 1500)
 #   --name NAME        session display name for a new session
@@ -39,7 +39,7 @@ BASALT_URL="${BASALT_BASE_URL:-http://127.0.0.1:9932}"
 LLAMA_URL="${LLAMA_BASE_URL:-http://127.0.0.1:9931}"
 LOG_DIR="${PI_SUBAGENT_LOG_DIR:-$HOME/.local/state/pi-subagents}"
 
-cwd="$PWD"; session=""; model="basalt/swift-mxfp8"; thinking=""; tools=""
+cwd="$PWD"; session=""; model="basalt/muse-glimmer"; thinking=""; tools=""
 timeout_s=1500; name=""; spec_file=""; message=""; sandbox=1; rw_paths=()
 session_dir=""; isolate_home=0; allow_paths=(); overlay_paths=()
 
@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z $thinking ]]; then
-  case "$model" in *swift*) thinking="xhigh" ;; *) thinking="high" ;; esac
+  thinking="high"
 fi
 
 if [[ -n "$spec_file" ]]; then

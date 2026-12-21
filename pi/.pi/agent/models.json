@@ -15,14 +15,14 @@
       },
       "models": [
         {
-          "id": "swift-mxfp8",
-          "name": "Swift Qwen4 35B-A3B MXFP8 (Basalt)",
+          "id": "muse-glimmer",
+          "name": "Muse Glimmer 1.5 30B NVFP4 (Basalt)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "none",
             "minimal": null,
             "low": "low",
-            "medium": null,
+            "medium": "medium",
             "high": "high",
             "xhigh": "xhigh",
             "max": null
