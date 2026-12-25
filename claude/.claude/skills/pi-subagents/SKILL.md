@@ -1,6 +1,6 @@
 ---
 name: pi-subagents
-description: Delegate simple, well-specified work (coding with a clear spec, gathering, summarizing) to a local pi agent running Muse Glimmer on the user's Basalt server, then verify the result. Use when the user asks to use pi, pi subagents, the local model or Qwen for a task, or to offload simple work to a local agent.
+description: Delegate simple, well-specified work (coding with a clear spec, gathering, summarizing) to a local pi agent running Muse Glimmer on the user's Basalt server, then verify the result. Use when the user asks to use pi, pi subagents, the local model for a task, or to offload simple work to a local agent.
 ---
 
 # pi subagents
@@ -14,22 +14,10 @@ installed but stopped, and both cannot hold the GPU at once.
 The default model is `basalt/muse-glimmer`: Meta's Muse Glimmer 1.5 30B (dense) as
 its NVFP4 release in a Basalt pack, with a 16-bit KV cache. The user chose this
 4-bit weight format for it; the KV cache stays 16-bit, so do not switch to a smaller
-KV type to fit more. `basalt/qwen4-mxfp8` (base Qwen4, 8-bit) is kept as a fallback.
+KV type to fit more.
 
-The speed and pool figures below were measured on Qwen4 (a mixture-of-experts model);
-Muse Glimmer is dense and its numbers have not been measured, so treat them as rough.
-
-Basalt runs up to 8 requests at once. All of them share one KV pool of about
-1.17M tokens, which grows by moving experts from VRAM to RAM, so speed depends
-on how much context is in use across all running agents. Measured code
-tok/s per agent (600-token replies; prose is slower for one agent and about
-the same at 4 or more):
-
-| Context in use, all agents | 1 agent | 4 agents | 8 agents |
-|---|---|---|---|
-| under ~350k | 450-590 | 220-270 | 150-180 |
-| 650k | 280 | 120 | 80 |
-| 960k | 180 | 60 | 35 |
+Basalt runs up to 4 requests at once, sharing one KV pool. Speed and pool size
+have not been measured for Muse Glimmer on this setup.
 
 Each conversation is capped at 262k tokens, and pi compacts it at 200k.
 
@@ -58,8 +46,7 @@ pi made, its final message and a `RESULT` line.
 | 20 | — | Basalt down: `systemctl --user start basalt` (log: `journalctl --user -u basalt`) |
 | 124 | — | Timed out; check the log for what it was doing |
 
-Options: `--thinking off|low|medium|high|xhigh` (Muse Glimmer; Qwen4 takes
-`low|high|xhigh`; default `high`),
+Options: `--thinking off|low|medium|high|xhigh` (default `high`),
 `--tools read,edit,write,bash` (allowlist), `--model`, `--timeout SECS`
 (default 1500), `--rw PATH` (extra writable path), `--no-sandbox`.
 
@@ -121,22 +108,16 @@ the files, and compare the tool calls in the summary with what it claims.
 
 - Small tasks take seconds to a minute. Anything that may exceed ~8 minutes:
   run `run.sh` with `run_in_background: true` and wait for the notification.
-- Basalt runs 8 requests at once (more queue). The user's own pi sessions
-  share them, so count those too. How many subagents to run depends on how
-  much context each needs, because all slots full at once must fit the pool:
-  - up to 4: each can reach the full 262k; the fast case.
-  - 5-6: about 195k each.
-  - 7-8: small tasks only (about 146k each). Past the pool, Basalt pauses a
-    conversation into RAM until there is room: nothing is lost, but agents
-    wait and everything slows down.
-  Thinking fills the pool fast, so more agents means smaller tasks each.
+- Basalt runs 4 requests at once (more queue). The user's own pi sessions
+  share them, so count those too. Whether all 4 can reach the full 262k is
+  unmeasured. Past the pool, Basalt pauses a conversation into RAM until there
+  is room. Thinking fills the pool fast, so keep each task small.
 - Thinking runs at `high` by default (`run.sh`'s default). Do not lower it
   unless the user asks. Thinking is most of the context, so keep tasks small
   and watch the context figure in the summary.
-- Muse Glimmer takes `off`, `low`, `medium`, `high` and `xhigh` thinking; Qwen4
-  takes only `off`, `low`, `high` and `xhigh`. pi hides the other levels per model.
-- Basalt holds one model at a time; a request for
-  another makes it swap (about 15-30 s), which cuts off any run using the old
-  one. Don't mix models across parallel runs.
+- Muse Glimmer takes `off`, `low`, `medium`, `high` and `xhigh` thinking.
+- Basalt holds one model at a time; a request for another makes it swap (about
+  15-30 s), which cuts off any run using the old one. Don't mix models across
+  parallel runs.
 - A new Basalt model needs an entry in both `basalt_config.json` and pi's
   `models.json` (with the same `thinkingLevelMap` as the others).

@@ -2,6 +2,9 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
+# Where engi agents keep their task notes. Above the check below, so scripts get it too.
+export ENGI_WORKSPACES_DIR="$HOME/Source/engi-workspaces"
+
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;

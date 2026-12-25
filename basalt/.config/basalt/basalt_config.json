@@ -8,27 +8,18 @@
   "engine": {
     // Full 16-bit KV cache; the pool is shared by all slots and grows with use.
     "kv": "fp16",
-    // Longest context any one conversation may reach (Muse Glimmer takes up to 1M; Qwen4's
-    // tested length is 262k; pi compacts at 200k, see ~/.pi/agent/settings.json).
+    // Longest context any one conversation may reach (Muse Glimmer takes up to 1M; pi compacts at 200k, see ~/.pi/agent/settings.json).
     "max-context": 262144,
-    // Requests that run at once. The pool tops out at ~1.17M tokens on the 5090, so all
-    // slots full at once is 4 x 262k, 6 x 195k or 8 x 146k; past that a conversation is
-    // paused to RAM until there is room (nothing is lost, it waits).
-    "max-running": 8
-    // expert-cache is left at auto: as many experts in VRAM as fit; the KV pool takes
-    // the least-used experts' slots as conversations grow. A fixed count only gives up
-    // speed earlier: the pool reaches the same ~1.17M either way (measured 2026-12-17).
+    // Requests that run at once; more wait in line. Past what the KV pool holds, a
+    // conversation is paused to RAM until there is room.
+    "max-running": 4
   },
-  // reasoning-effort: high for both. Muse Glimmer takes xhigh, high, medium, low and none;
-  // Qwen4 takes xhigh, high, low and none.
+  // Muse Glimmer takes reasoning-effort xhigh, high, medium, low and none.
   "models": [
     // Muse Glimmer 1.5 30B, Meta's NVFP4 release as jesdga's Basalt pack (needs Basalt 0.10+; v0.10.0 itself drops
     // all but one parallel tool call, fixed on main from 7e2415c9e, so build main until 0.11), the
     // default: dense, 14.6 GiB of weights on the card, reads images and video, DFlash 2 drafter inside.
     { "alias": "muse-glimmer", "model": "/home/sgouw/Models/basalt/muse/Muse-Glimmer-1.5-30B-NVFP4.basalt",
-      "reasoning-effort": "high" },
-    // Base Qwen4 MXFP8 (jesdga's pack), kept as a fallback.
-    { "alias": "qwen4-mxfp8", "model": "/home/sgouw/Models/basalt/qwen4/Qwen4-35B-A3B-MXFP8.basalt",
       "reasoning-effort": "high" }
   ],
   "server": {

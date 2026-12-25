@@ -3,21 +3,16 @@
   "defaultProvider": "basalt",
   "defaultModel": "muse-glimmer",
   "modelThinkingLevels": {
-    "basalt/muse-glimmer": "high",
-    "basalt/qwen4-mxfp8": "high"
+    "basalt/muse-glimmer": "high"
   },
   "compaction": {
     "modelOverrides": {
-      "basalt/qwen4-mxfp8": {
-        "reserveTokens": 57344
-      },
       "basalt/muse-glimmer": {
         "reserveTokens": 57344
       }
     }
   },
   "packages": [
-    "npm:pi-cross-session",
     "git:github.com/edxeth/pi-subagents"
   ],
   "hideThinkingBlock": true

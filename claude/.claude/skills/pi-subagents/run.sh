@@ -9,8 +9,7 @@
 #   --cwd DIR          directory the subagent works in (default: current directory)
 #   --session ID       resume an existing pi session (answer a QUESTION or give a follow-up)
 #   --model M          pi model (default: basalt/muse-glimmer)
-#   --thinking LEVEL   off|low|medium|high|xhigh for Muse Glimmer; low|high|xhigh for Qwen4
-#                      (default: high)
+#   --thinking LEVEL   off|low|medium|high|xhigh (default: high)
 #   --tools LIST       comma-separated pi tool allowlist (default: pi's defaults)
 #   --timeout SECS     kill the run after this long (default: 1500)
 #   --name NAME        session display name for a new session
