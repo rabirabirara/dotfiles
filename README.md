@@ -37,7 +37,7 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 2. Move any existing files out of the way, or Stow will refuse to link over them:
 
    ```bash
-   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .claude/CLAUDE.md .pi/agent/models.json .pi/agent/settings.json .pi/agent/agents; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
+   for f in .bashrc .bash_aliases .profile .tmux.conf .config/ghostty .config/nvim .config/llama .config/engi .claude/CLAUDE.md .pi/agent/models.json .pi/agent/settings.json .pi/agent/agents; do [ -e ~/$f ] && mv ~/$f ~/$f.bak; done
    ```
 
 3. Link the files. Create these folders first, so Stow links only the files in
@@ -74,6 +74,13 @@ listed files for secrets, then run `dotsync`.
 `claude/` holds my Claude Code instructions (`CLAUDE.md`) and personal skills.
 Its `.gitignore` only lets those through; add a new skill folder to that
 allowlist when you create one.
+
+## engi
+
+`engi/` holds the config of [engi](https://github.com/rabirabirara/engi): my
+roles, playbooks and principles. `.defaults/` is engi's own record of the
+defaults it installed, so keep it in the repo. This repo is public, so check
+new files for private details before running `dotsync`.
 
 ## pi
 
