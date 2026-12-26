@@ -173,11 +173,12 @@ For a design or a spec reading there is no code yet. Give the reviewer the file 
 1. Check every "Done when" item and every proof level in `brief.md` on the final revision.
 2. When several units or parts were built, prove that they work together, and give the combined final revision to a fresh reviewer. That PASS is the one that counts for the whole. The verdicts on single units only let you move on.
 3. Run `engi-workspace check <address>` and fix what it finds.
-4. Delete the build folders you made, as "Build folders" describes.
-5. Update `status.md` so that a stranger could continue from it.
-6. Report. The work is done when every named proof level is `VERIFIED` and, if anything was built or changed, the final revision has a PASS, unless the whole change is trivial. Otherwise say plainly what is missing.
+4. Top manager: delete the task's build folders, as "Build folders" describes.
+5. Top manager: unless the whole change is trivial, invoke the skill `engi:improve`. If your harness can't, follow `../improve/SKILL.md`, from the router's folder.
+6. Update `status.md` so that a stranger could continue from it.
+7. Report. The work is done when every named proof level is `VERIFIED` and, if anything was built or changed, the final revision has a PASS, unless the whole change is trivial. Otherwise say plainly what is missing.
 
-A sub-manager reports upward in the form `references/report.md` gives. The top manager tells the user what changed, how it was proved, what was not done, and which actions wait for approval. When nothing is left to do, it closes the workspace: `engi-workspace done <id> --outcome "<result in one line>"`.
+A sub-manager reports upward in the form `references/report.md` gives. The top manager tells the user what changed, how it was proved, what was not done, and which actions wait for approval. Suggestions from `improve` come last. When nothing is left to do, even if the user hasn't answered those suggestions, it closes the workspace: `engi-workspace done <id> --outcome "<result in one line>"`.
 
 ## Trivial changes
 
