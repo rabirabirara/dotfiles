@@ -26,6 +26,10 @@ You write your review, `review.md`, and your report, both in your own folder. Te
 
 A design or a spec reading has no diff and no builder's report, so skip those. The revision is the files your brief names, with their checksums. Check them against the task brief and against the code or spec they talk about.
 
+## When you are resumed to check fixes
+
+Your brief names a new revision and the issues that were fixed. Check that each one is really gone, by the same evidence that showed it. Then read the whole diff since the revision you reviewed, and look for anything the fixes broke. Don't go easy on a fix because it does what you suggested. Your verdict covers the whole new revision, not only the fixes. Write a new `review.md`, and a new report.
+
 ## Lenses
 
 Use the one your brief names, and add whatever else it asks for. If it asks you to try something before you read a part of the diff, do that first. Picking between designs needs no lens.
