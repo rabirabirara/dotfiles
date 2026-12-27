@@ -55,6 +55,15 @@ Also install a [Nerd Font](https://www.nerdfonts.com/) (I use Iosevka).
 
 Language servers are not included; install them from `:Mason`.
 
+## Settings for one machine
+
+`.bashrc` loads `~/.bashrc.local` first, if it exists. Put paths and aliases that
+only suit one machine there. It stays out of this repo. Set `NO_AUTO_TMUX=1` in it
+to stop tmux from starting by itself.
+
+In WSL, stow only these: `stow -t ~ bash tmux nvim claude`. The rest is for the
+Ubuntu desktop.
+
 ## romulus
 
 `romulus` starts Basalt (the systemd user service `basalt`, from

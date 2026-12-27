@@ -2,8 +2,12 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
+# Settings for this machine only, kept out of the repo. Loaded first, so they can
+# override the defaults below.
+[ -f ~/.bashrc.local ] && . ~/.bashrc.local
+
 # Where engi agents keep their task notes. Above the check below, so scripts get it too.
-export ENGI_WORKSPACES_DIR="$HOME/Source/engi-workspaces"
+export ENGI_WORKSPACES_DIR="${ENGI_WORKSPACES_DIR:-$HOME/Source/engi-workspaces}"
 
 # If not running interactively, don't do anything
 case $- in
@@ -91,10 +95,17 @@ fi
 #export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
 
 # some more ls aliases
-alias ll='eza -la'
-alias la='eza -a'
-alias l='eza -F'
-alias tree='eza -T'
+if command -v eza &>/dev/null; then
+    alias ll='eza -la'
+    alias la='eza -a'
+    alias l='eza -F'
+    alias tree='eza -T'
+else
+    alias ls='ls --color=auto'
+    alias ll='ls -alF'
+    alias la='ls -A'
+    alias l='ls -CF'
+fi
 
 # Add an "alert" alias for long running commands.  Use like so:
 #   sleep 10; alert
@@ -128,8 +139,8 @@ export PATH="$HOME/.local/bin:$PATH"
 eval "$(zoxide init bash)"
 
 # 2: tmux
-# Auto-start tmux if not already inside a session
-if command -v tmux &>/dev/null && [ -z "$TMUX" ] && [[ $- == *i* ]] && [ -t 0 ] && [ -t 1 ]; then
+# Auto-start tmux if not already inside a session. NO_AUTO_TMUX=1 turns this off.
+if [ -z "$NO_AUTO_TMUX" ] && command -v tmux &>/dev/null && [ -z "$TMUX" ] && [[ $- == *i* ]] && [ -t 0 ] && [ -t 1 ]; then
   # Only attach if no other terminal is already viewing "default"
   if [ -z "$(tmux list-clients -t =default 2>/dev/null)" ]; then
     exec tmux new-session -A -s default
