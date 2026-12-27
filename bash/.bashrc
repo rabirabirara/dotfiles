@@ -131,6 +131,9 @@ if ! shopt -oq posix; then
   fi
 fi
 
+# Tab completion ignores upper and lower case
+bind 'set completion-ignore-case on'
+
 # Pi
 export PATH="/home/sgouw/.pi/agent/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
