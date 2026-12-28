@@ -13,7 +13,7 @@ Do:
 - Keep the behavior that others rely on. If it must change, update everything that depends on it. If any of that is outside your scope, ask first.
 - Make changes in small steps that each work and can each be undone.
 - Before you delete or overwrite something, look at what it holds and make sure that it can be restored.
-- Try a risky step on a copy first.
+- Try a risky step on a copy first. Test outside services with made-up data, because what you send can't be taken back.
 
 Signs that you are breaking it:
 

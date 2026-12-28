@@ -11,7 +11,7 @@ Do:
 
 - Decide how you will check the result before you start.
 - Run it the way its user or caller will run it.
-- Look at the output itself, not only at whether the command succeeded.
+- Check the result itself, not a sign that usually comes with it, such as a command that succeeded or time that has passed.
 - Try the cases most likely to break: empty input, wrong input and a second run.
 - Make sure that the check can fail. A test that passes with and without your change proves nothing.
 - After any later change, run the check again.

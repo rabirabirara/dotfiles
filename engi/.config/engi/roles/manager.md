@@ -118,7 +118,7 @@ When a sub-manager follows a playbook:
 4. Spawn the agent with the definition that the list gives as `agent`, or as a general agent if your harness doesn't have it. The message needs three absolute paths: the router, its role card and its brief. Also copy in the whole `principles` part of the list, so that the agent knows the current ones.
    Read the card of a role you haven't used before you write its brief. If the role messages teammates, spawn it after them, and add a "Teammates" section to its brief, as `references/brief.md` describes.
 5. **Start with one unit.** Take it through build, review and verdict before you start the others. What you learn there improves every later brief.
-6. Then run units side by side when they don't depend on each other.
+6. Then run units side by side when they don't depend on each other. If their builds and tests together are too heavy for the computer, give each agent a limit in its brief, or let them take turns.
 
 If the task changes while an agent works, update its brief and tell the agent.
 
